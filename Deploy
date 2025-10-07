@@ -1,0 +1,164 @@
+1. Prepare your PC
+
+Install Samsung USB Drivers → https://developer.samsung.com/android-usb-driver
+
+Download Android Platform-Tools (ADB & Fastboot) → https://developer.android.com/studio/releases/platform-tools
+
+Download Odin3 v3.14.1 or Patched Odin 3B → https://odindownload.com/download/Odin3-v3.14.1.zip
+
+Download Magisk (latest stable APK) → https://github.com/topjohnwu/Magisk/releases
+
+Download your stock firmware (SM-A015F) for your specific region → https://samfw.com/firmware/SM-A015F
+ or https://www.sammobile.com/firmwares/
+
+Optional but recommended: install 7-Zip for unpacking .tar.md5 archives → https://www.7-zip.org/
+
+2. Enable Developer Options on the phone
+
+Open Settings → About Phone → Software Information → tap Build Number 7 times to unlock Developer Options.
+
+Enable OEM Unlocking and USB Debugging.
+
+Disable FRP-linked accounts (remove Google/Samsung accounts).
+
+Back up your data — bootloader unlock will factory-reset the device.
+
+3. Unlock the Bootloader
+
+Power off the phone.
+
+Hold Volume Up + Volume Down and connect USB to enter Download Mode.
+
+Hold Volume Up to confirm Device Unlock → phone resets.
+
+On reboot, “Unlocked” should appear below the Samsung logo.
+
+4. Patch firmware AP with Magisk
+
+Copy the firmware’s AP_...tar.md5 to your phone.
+
+Open Magisk → Install → Select and Patch a File → choose the AP file.
+
+Magisk will generate magisk_patched.tar.
+
+Copy magisk_patched.tar back to your PC.
+
+5. Flash the patched AP via Odin
+
+Open Odin, load:
+
+BL → BL_...tar.md5
+
+AP → magisk_patched.tar
+
+CP → CP_...tar.md5
+
+CSC → HOME_CSC_...tar.md5 (use CSC_...tar.md5 if you want a clean wipe).
+
+In Options: enable Auto Reboot and F. Reset Time, disable Re-Partition.
+
+Re-enter Download Mode, connect the phone, and click Start.
+
+Wait for “PASS” and automatic reboot.
+
+6. Initialize Magisk after flashing
+
+Boot via recovery (hold Volume Up + Power).
+
+In recovery, choose Reboot system now and keep holding Volume Up until the lock screen appears — this boots through the Magisk-patched recovery image.
+
+Once booted, open Magisk → complete installation steps.
+
+7. Verify root
+
+Connect via ADB from your PC (platform-tools folder).
+
+Run adb shell, then su.
+
+Allow root request on the phone → confirmation prompt shows root access.
+
+8. Install BusyBox
+
+Download Magisk module BusyBox for Android NDK → https://magiskmodule.gitlab.io/magisk-modules-repo/busybox-for-android-ndk.zip
+
+In Magisk → Modules → Install from Storage → select the ZIP → reboot.
+
+Confirm installation by typing busybox in a terminal or ADB shell.
+
+9. Prepare Ubuntu chroot folder
+
+Create folder /data/local/ubuntu on the device.
+
+Download Ubuntu Base ARM64 rootfs (minimal Ubuntu system):
+→ https://cdimage.ubuntu.com/ubuntu-base/releases/jammy/release/
+
+Example: ubuntu-base-22.04.5-base-arm64.tar.gz
+
+Extract it inside /data/local/ubuntu (you will see directories like bin, etc, lib, usr).
+
+10. Mount Android system resources
+
+Mount these Android directories inside Ubuntu’s filesystem (do this each boot):
+/proc, /sys, /dev, /dev/pts, and optionally /sdcard → /mnt/sdcard.
+This provides Ubuntu with access to hardware interfaces.
+
+11. Add Ubuntu loader and libraries
+
+Download libc6_2.35-0ubuntu3.8_arm64.deb from the Ubuntu ports repository → http://ports.ubuntu.com/pool/main/g/glibc/
+
+Extract it and copy:
+
+ld-linux-aarch64.so.1
+
+libc.so.6
+into /data/local/ubuntu/lib/aarch64-linux-gnu/.
+
+Also download and extract:
+
+libtinfo6 → http://ports.ubuntu.com/pool/main/n/ncurses/
+
+libncursesw6 → same directory.
+
+Ensure these libraries exist and have 755 permissions.
+
+12. Enter Ubuntu environment
+
+Launch the chroot using ld-linux-aarch64.so.1 and include both library paths (/lib/aarch64-linux-gnu and /usr/lib/aarch64-linux-gnu).
+
+When the command executes correctly, you’ll see the Ubuntu root prompt (root@localhost:/#).
+
+13. Configure Ubuntu
+
+Run apt update to initialize repositories.
+
+Install core utilities: bash, libc6, locales, sudo, net-tools, vim, nano.
+
+Set root password and adjust locales/timezone.
+
+Ubuntu is now fully functional within Android.
+
+14. Create a quick start script
+
+Save a small launcher file /data/local/ubuntu/start.sh that mounts system directories, sets library paths, and launches chroot automatically.
+
+Make it executable.
+
+You can now enter Ubuntu simply by running su then executing that script.
+
+15. Optional desktop (GUI)
+
+Inside Ubuntu, install a lightweight desktop (XFCE or LXDE) and a VNC server.
+
+Connect via VNC Viewer for Android → https://play.google.com/store/apps/details?id=com.realvnc.viewer.android
+
+You’ll have a full graphical Ubuntu session running on Android.
+
+16. Notes & Maintenance
+
+Bootloader unlock permanently trips Knox; Samsung Pay and secure features stop working.
+
+To update firmware later, repatch the new AP with Magisk and reflash via Odin.
+
+Always keep USB Debugging enabled and avoid interrupting flashing.
+
+Backup /data/local/ubuntu — this is your persistent Ubuntu environment.
